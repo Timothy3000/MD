@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>С Днём Матери 💐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@400;600&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: 'Montserrat', sans-serif;
+        background: linear-gradient(135deg, #ffeef8 0%, #fff5e1 50%, #ffe4e9 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        color: #5a3a4a;
+    }
+
+    #hearts-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .content {
+        position: relative;
+        z-index: 2;
+        text-align: center;
+        padding: 20px;
+    }
+
+    .flowers {
+        font-size: clamp(2em, 8vw, 4em);
+        letter-spacing: 15px;
+        margin-bottom: 30px;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-15px); }
+    }
+
+    .gift-btn {
+        background: linear-gradient(135deg, #e91e63, #f06292);
+        color: white;
+        border: none;
+        padding: 25px 60px;
+        font-size: clamp(1.1em, 4vw, 1.5em);
+        font-family: 'Montserrat', sans-serif;
+        font-weight: 600;
+        border-radius: 50px;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(233, 30, 99, 0.4);
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .gift-btn:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 15px 40px rgba(233, 30, 99, 0.6);
+    }
+
+    .gift-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+        transition: left 0.5s;
+    }
+
+    .gift-btn:hover::before {
+        left: 100%;
+    }
+
+    /* Модальное окно */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(90, 58, 74, 0.8);
+        z-index: 100;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+    }
+
+    .modal.active {
+        display: flex;
+        animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .modal-content {
+        background: linear-gradient(135deg, #fff, #ffeef8);
+        border-radius: 30px;
+        padding: 50px 40px;
+        max-width: 600px;
+        width: 100%;
+        text-align: center;
+        position: relative;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.4);
+        border: 3px solid #f8bbd0;
+        animation: popIn 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+    }
+
+    @keyframes popIn {
+        0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+        100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .modal-content h2 {
+        font-family: 'Playfair Display', serif;
+        color: #c2185b;
+        font-size: clamp(1.5em, 5vw, 2.2em);
+        margin-bottom: 20px;
+    }
+
+    .modal-content p {
+        font-family: 'Caveat', cursive;
+        font-size: clamp(1.2em, 4vw, 1.5em);
+        line-height: 1.8;
+        color: #8e5a6e;
+        white-space: pre-line;
+        margin-bottom: 25px;
+    }
+
+    .close-btn {
+        background: #c2185b;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 30px;
+        font-size: 1em;
+        cursor: pointer;
+        font-family: 'Montserrat', sans-serif;
+        transition: all 0.3s;
+    }
+
+    .close-btn:hover {
+        background: #ad1457;
+        transform: scale(1.05);
+    }
+
+    @media (max-width: 600px) {
+        .modal-content { padding: 35px 25px; }
+        .flowers { letter-spacing: 8px; }
+    }
+</style>
+</head>
+<body>
+
+<canvas id="hearts-canvas"></canvas>
+
+<div class="content">
+    <button class="gift-btn" onclick="openGift()">🎁 Открыть подарок</button>
+</div>
+
+<div class="modal" id="giftModal">
+    <div class="modal-content">
+        <div style="font-size: 3em; margin-bottom: 15px;">🎁💐🎁</div>
+        <h2>💕💕💕ОКАК💕💕💕</h2>
+        <button class="close-btn" onclick="closeGift()">Закрыть </button>
+    </div>
+</div>
+
+<script>
+// Плавающие сердечки
+const canvas = document.getElementById('hearts-canvas');
+const ctx = canvas.getContext('2d');
+let hearts = [];
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+class Heart {
+    constructor() {
+        this.reset();
+        this.y = Math.random() * canvas.height;
+    }
+    reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = canvas.height + 20;
+        this.size = Math.random() * 15 + 8;
+        this.speed = Math.random() * 1.5 + 0.5;
+        this.opacity = Math.random() * 0.5 + 0.2;
+        this.wobble = Math.random() * Math.PI * 2;
+        this.wobbleSpeed = Math.random() * 0.02 + 0.01;
+        const colors = ['#f8bbd0', '#f48fb1', '#f06292', '#e91e63', '#ce93d8'];
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+    }
+    update() {
+        this.y -= this.speed;
+        this.wobble += this.wobbleSpeed;
+        this.x += Math.sin(this.wobble) * 0.5;
+        if (this.y < -20) this.reset();
+    }
+    draw() {
+        ctx.save();
+        ctx.globalAlpha = this.opacity;
+        ctx.fillStyle = this.color;
+        ctx.translate(this.x, this.y);
+        ctx.beginPath();
+        const s = this.size;
+        ctx.moveTo(0, s * 0.3);
+        ctx.bezierCurveTo(0, 0, -s, 0, -s, s * 0.4);
+        ctx.bezierCurveTo(-s, s * 0.8, 0, s * 1.2, 0, s * 1.5);
+        ctx.bezierCurveTo(0, s * 1.2, s, s * 0.8, s, s * 0.4);
+        ctx.bezierCurveTo(s, 0, 0, 0, 0, s * 0.3);
+        ctx.fill();
+        ctx.restore();
+    }
+}
+
+for (let i = 0; i < 40; i++) hearts.push(new Heart());
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hearts.forEach(h => { h.update(); h.draw(); });
+    requestAnimationFrame(animate);
+}
+animate();
+
+// Модальное окно
+function openGift() {
+    document.getElementById('giftModal').classList.add('active');
+    spawnConfetti();
+}
+
+function closeGift() {
+    document.getElementById('giftModal').classList.remove('active');
+}
+
+document.getElementById('giftModal').addEventListener('click', function(e) {
+    if (e.target === this) closeGift();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeGift();
+});
+
+// Конфетти
+function spawnConfetti() {
+    const colors = ['#e91e63', '#f8bbd0', '#ffd54f', '#ba68c8', '#f48fb1', '#ffb74d'];
+    for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.style.position = 'fixed';
+        confetti.style.width = '10px';
+        confetti.style.height = '10px';
+        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.left = Math.random() * 100 + 'vw';
+        confetti.style.top = '-20px';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        confetti.style.zIndex = '200';
+        confetti.style.pointerEvents = 'none';
+        confetti.style.transition = 'all ' + (Math.random() * 2 + 2) + 's ease-out';
+        document.body.appendChild(confetti);
+
+        setTimeout(() => {
+            confetti.style.top = Math.random() * 100 + 'vh';
+            confetti.style.left = (Math.random() * 100) + 'vw';
+            confetti.style.transform = 'rotate(' + (Math.random() * 720) + 'deg)';
+            confetti.style.opacity = '0';
+        }, 50);
+
+        setTimeout(() => confetti.remove(), 4000);
+    }
+}
+</script>
+
+</body>
+</html>
